@@ -1,0 +1,8 @@
+{
+  "1": "Cu Connect oprit, MariaDB va confirma trei tranzacții, iar PostgreSQL va rămâne la T38. La pornire, Debezium va relua citirea binlogului de la poziția salvată și cele trei tranzacții vor apărea pe replică fără un nou snapshot.",
+  "2": "Adăugarea notei și inserarea unui jucător vor crea coloana în PostgreSQL prin schema.evolution=basic. După DROP COLUMN în MariaDB, copia va păstra coloana și verificarea va indica DIFF. Eliminarea ei și din PostgreSQL va restabili egalitatea.",
+  "3": "Triggerul A1 va respinge prima încercare. În copia izolată, ștergerea fizică a unei singure versiuni sintetice va emite op=d și va elimina versiunea de pe replică. Retractarea T25 a închis timpul tranzacției prin op=u și a păstrat istoricul T21.",
+  "4": "Cât timp PostgreSQL este oprit, MariaDB va confirma trei tranzacții iar Kafka le va păstra. Taskul JDBC poate reîncerca sau eșua. După pornire și eventuala repornire a taskului, verificarea va confirma recuperarea integrală. Cronometrăm dinaintea comenzii de pornire.",
+  "5": "Bugetul de 2100000.00 EUR va fi valid la sursă și va încălca restricția suplimentară de pe replică. Singurul task JDBC va eșua și o scriere validă în alt tabel va rămâne în Kafka. După eliminarea restricției și repornirea taskului, ambele modificări vor fi recuperate.",
+  "6": "Repornirea conectorului JDBC cu taskul său în timpul redării poate duce la reaplicarea unor evenimente. UPSERT pe cheia primară ar trebui să păstreze un singur rând pentru fiecare cheie și același istoric și aceleași sume pe ambele sisteme. Verificăm separat dacă putem observa o reaplicare."
+}

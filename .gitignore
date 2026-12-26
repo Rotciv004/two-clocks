@@ -47,11 +47,31 @@ __pycache__/
 *.sql.zst
 /verification/**/main_business_before.json
 /verification/**/main_business_after.json
+/verification/advanced/**/main_before.json
+/verification/advanced/**/main_after.json
+/verification/advanced/backups/
+/verification/advanced/report_render-*.png
 
 # Materialele de curs și extrasele lor nu se redistribuie automat.
 # sources.json rămâne versionabil pentru proveniență și checksum-uri.
 /docs/references/*.pdf
 /docs/references/*.txt
+
+# Two Clocks CDC — materiale de curs, rezultate și date generate local.
+/cdc/Cerinte/
+/cdc/Rezultate_S2/
+/cdc/**/dovezi/
+/cdc/**/predare/
+/cdc/**/logs/
+/cdc/**/volumes/
+/cdc/**/pg-data/
+/cdc/**/mariadb-data/
+/cdc/**/kafka-data/
+/cdc/**/*.log
+/cdc/**/*.mp4
+/cdc/**/*.zip
+/cdc/**/*.tar
+/cdc/**/*.tar.gz
 
 # Arhiva este un rezultat de build; directorul portabil de predare se păstrează.
 /submission/*.zip

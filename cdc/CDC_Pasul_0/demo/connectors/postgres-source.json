@@ -1,0 +1,23 @@
+{
+  "name": "src-postgres-university",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "dbz",
+    "database.dbname": "university",
+    "topic.prefix": "a1pg",
+    "plugin.name": "pgoutput",
+    "slot.name": "a1_slot",
+    "publication.name": "a1_pub",
+    "publication.autocreate.mode": "filtered",
+    "schema.include.list": "public",
+    "snapshot.mode": "initial",
+    "time.precision.mode": "adaptive_time_microseconds",
+    "decimal.handling.mode": "precise",
+    "topic.creation.default.replication.factor": "1",
+    "topic.creation.default.partitions": "1"
+  }
+}

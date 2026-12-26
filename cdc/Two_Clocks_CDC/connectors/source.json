@@ -1,0 +1,23 @@
+{
+  "name": "src-mariadb-two-clocks",
+  "config": {
+    "connector.class": "io.debezium.connector.mariadb.MariaDbConnector",
+    "tasks.max": "1",
+    "database.hostname": "mariadb",
+    "database.port": "3306",
+    "database.user": "debezium",
+    "database.password": "dbz",
+    "database.server.id": "184054",
+    "topic.prefix": "a1",
+    "database.include.list": "two_clocks",
+    "snapshot.mode": "initial",
+    "include.schema.changes": "true",
+    "schema.history.internal.kafka.bootstrap.servers": "kafka:9092",
+    "schema.history.internal.kafka.topic": "history.two_clocks",
+    "time.precision.mode": "adaptive_time_microseconds",
+    "decimal.handling.mode": "precise",
+    "bigint.unsigned.handling.mode": "precise",
+    "topic.creation.default.replication.factor": "1",
+    "topic.creation.default.partitions": "1"
+  }
+}

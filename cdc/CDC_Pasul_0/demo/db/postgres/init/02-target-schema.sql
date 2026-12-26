@@ -1,0 +1,7 @@
+-- RECOMMENDED: pre-create the target tables in PostgreSQL dialect.
+-- With schema.evolution=basic the JDBC sink can create tables itself, but it
+-- creates no CHECK constraints, no indexes and conservative types.
+-- Translating 01_schema.sql from MySQL to PostgreSQL is part of the project
+-- (docs/INSTRUCTIONS.md, step 3). Copy your translation here as 10_target_schema.sql.
+-- Until then, the smoke-test tables in 90-example-ward-head.sql are created.
+-- Delete that file when you add your own.

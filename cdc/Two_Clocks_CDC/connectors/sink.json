@@ -1,0 +1,23 @@
+{
+  "name": "sink-postgres-target",
+  "config": {
+    "connector.class": "io.debezium.connector.jdbc.JdbcSinkConnector",
+    "tasks.max": "1",
+    "topics.regex": "^a1\\.two_clocks\\.([^.]+)$",
+    "connection.url": "jdbc:postgresql://postgres:5432/target",
+    "connection.username": "tc_sink",
+    "connection.password": "cabd-lab-sink",
+    "insert.mode": "upsert",
+    "primary.key.mode": "record_key",
+    "delete.enabled": "true",
+    "schema.evolution": "basic",
+    "quote.identifiers": "false",
+    "use.time.zone": "UTC",
+    "transforms": "route",
+    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.route.regex": "^a1\\.two_clocks\\.([^.]+)$",
+    "transforms.route.replacement": "$1",
+    "consumer.override.auto.offset.reset": "earliest",
+    "consumer.override.metadata.max.age.ms": "3000"
+  }
+}

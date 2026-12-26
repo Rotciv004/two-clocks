@@ -1,0 +1,134 @@
+# Assignment 1 → CDC project: sync one student's bitemporal database to a
+# different engine with Debezium. Default direction: MySQL → PostgreSQL.
+# All images are official project images with pinned tags. Nothing is
+# downloaded at runtime except the images themselves.
+
+name: cabd-demo-00
+
+services:
+
+  # ---------------------------------------------------------------- source / target engines
+  mysql:
+    image: mysql:8.4
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog_format=ROW            # default in 8.x, stated for clarity
+      - --binlog_row_image=FULL        # Debezium needs full before/after images
+      - --binlog_expire_logs_seconds=259200
+      - --gtid_mode=ON
+      - --enforce_gtid_consistency=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: university         # the Assignment 1 database (source)
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: postgres:17
+    command:
+      - postgres
+      - -c
+      - wal_level=logical                # needed only when PostgreSQL is the source
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: target                # the replica database (target)
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./db/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d target"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ---------------------------------------------------------------- Kafka (KRaft, single node) and Debezium Connect
+  kafka:
+    image: quay.io/debezium/kafka:3.6
+    hostname: kafka
+    environment:
+      CLUSTER_ID: 5Yr1SIgYQz-b-dgRabWx4g
+      NODE_ID: 1
+      BROKER_ID: 1
+      NODE_ROLE: combined
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    volumes:
+      - kafka-data:/kafka/data
+
+  connect:
+    image: quay.io/debezium/connect:3.6
+    depends_on:
+      kafka:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: a1-connect
+      CONFIG_STORAGE_TOPIC: a1_connect_configs
+      OFFSET_STORAGE_TOPIC: a1_connect_offsets
+      STATUS_STORAGE_TOPIC: a1_connect_statuses
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "true"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "true"
+      ENABLE_DEBEZIUM_SCRIPTING: "true"
+    ports: ["127.0.0.1:8083:8083"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+
+  # ---------------------------------------------------------------- optional tooling (profile: tools)
+  adminer:
+    image: adminer:5
+    profiles: ["tools"]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+
+  verify:
+    image: python:3.12-slim
+    profiles: ["tools"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    working_dir: /work
+    volumes:
+      - ./scripts:/work:ro
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      PG_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SOURCE_DB: university
+      TARGET_DB: target
+    command:
+      - /bin/sh
+      - -ec
+      - >-
+        pip install --quiet --no-cache-dir --disable-pip-version-check
+        'mysql-connector-python==9.3.0' 'psycopg[binary]==3.2.9'
+        && exec python -u verify.py
+
+volumes:
+  mysql-data:
+  pg-data:
+  kafka-data:

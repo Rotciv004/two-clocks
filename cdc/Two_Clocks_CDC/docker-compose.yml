@@ -1,0 +1,114 @@
+name: two-clocks-cdc
+
+services:
+  mariadb:
+    image: mariadb:11.8.8
+    command:
+      - --server-id=1
+      - --log-bin=mariadb-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --binlog-legacy-event-pos=1
+      - --log-bin-compress=0
+      - --binlog-expire-logs-seconds=259200
+      - --gtid-strict-mode=ON
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # Match the A1 view literals when a new client selects utf8mb4.
+      - --character-set-collations=utf8mb4=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+    environment:
+      MARIADB_DATABASE: two_clocks
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-cabd-local-root}
+      TZ: UTC
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./db/mariadb/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: target
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      TZ: UTC
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./db/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d target -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # ---------------------------------------------------------------- Kafka (KRaft, single node) and Debezium Connect
+  kafka:
+    image: quay.io/debezium/kafka:3.6
+    hostname: kafka
+    environment:
+      CLUSTER_ID: 5Yr1SIgYQz-b-dgRabWx4g
+      NODE_ID: 1
+      BROKER_ID: 1
+      NODE_ROLE: combined
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    volumes:
+      - kafka-data:/kafka/data
+
+  connect:
+    image: quay.io/debezium/connect:3.6
+    depends_on:
+      kafka:
+        condition: service_started
+      mariadb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: a1-connect
+      CONFIG_STORAGE_TOPIC: a1_connect_configs
+      OFFSET_STORAGE_TOPIC: a1_connect_offsets
+      OFFSET_FLUSH_INTERVAL_MS: "3000"
+      STATUS_STORAGE_TOPIC: a1_connect_statuses
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "true"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "true"
+      ENABLE_DEBEZIUM_SCRIPTING: "true"
+    ports: ["127.0.0.1:${TWO_CLOCKS_CONNECT_PORT:-8083}:8083"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+
+  verify:
+    image: python:3.12-slim
+    profiles: ["tools"]
+    working_dir: /work
+    volumes:
+      - ./scripts:/work:ro
+      - ./connectors:/config:ro
+      - verify-deps:/opt/deps
+    environment:
+      TZ: UTC
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      CONNECT_URL: http://connect:8083
+      BOOTSTRAP_SERVERS: kafka:9092
+    entrypoint: ["/bin/sh", "/work/verify-entrypoint.sh"]
+    command: ["verify"]
+
+volumes:
+  mariadb-data:
+  pg-data:
+  kafka-data:
+  verify-deps:

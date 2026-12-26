@@ -1,5 +1,17 @@
 # Two Clocks
 
+## Replicare în timp real cu Debezium și Kafka
+
+Proiectul [Two Clocks CDC](cdc/README.md) replică baza bitemporală din MariaDB în PostgreSQL. [Ghidul pentru al doilea laptop](cdc/README.md) descrie mediul necesar, verificările și testele de avarie. Din rădăcina depozitului, pe Linux sau în WSL 2, cu Docker pornit, rulează pe rând comenzile de mai jos.
+
+```bash
+cd cdc
+bash ruleaza.sh demo
+bash ruleaza.sh proiect
+```
+
+## Assignment 1
+
 Proiect pentru Assignment 1 — „Build a Bitemporal Database”, la disciplina Advanced Database Chapters and Cloud Databases.
 
 Autor: Boar Victor. Motor testat: MariaDB 11.8.8, InnoDB, utf8mb4.

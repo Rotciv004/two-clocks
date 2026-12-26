@@ -1,0 +1,21 @@
+{
+  "name": "sink-mysql-target",
+  "config": {
+    "connector.class": "io.debezium.connector.jdbc.JdbcSinkConnector",
+    "tasks.max": "1",
+    "topics.regex": "a1pg\\.public\\..*",
+    "connection.url": "jdbc:mysql://mysql:3306/target?allowPublicKeyRetrieval=true&useSSL=false",
+    "connection.username": "app",
+    "connection.password": "app",
+    "insert.mode": "upsert",
+    "primary.key.mode": "record_key",
+    "delete.enabled": "true",
+    "schema.evolution": "basic",
+    "quote.identifiers": "false",
+    "transforms": "route",
+    "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.route.regex": "a1pg\\.public\\.(.*)",
+    "transforms.route.replacement": "$1",
+    "consumer.override.auto.offset.reset": "earliest"
+  }
+}

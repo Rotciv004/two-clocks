@@ -1,0 +1,6 @@
+.env
+*.log
+__pycache__/
+# never commit a student's real data dumps
+*.dump
+*.sql.gz
